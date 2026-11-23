@@ -7,3 +7,5 @@
 *.Rproj
 transcriptomics/mydata
 population_genomics/mydata
+homework/mydata
+population_genomics/homework/mydata
