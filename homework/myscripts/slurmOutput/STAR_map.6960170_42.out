@@ -1,0 +1,2 @@
+STAR: bgzf.c:158: bgzf_open: Assertion `compressBound(BGZF_BLOCK_SIZE) < BGZF_MAX_BLOCK_SIZE' failed.
+/var/spool/slurm/d/job6960226/slurm_script: line 45: 658836 Aborted                 (core dumped) STAR --genomeDir . --runThreadN $SLURM_CPUS_PER_TASK --readFilesCommand gunzip -c --readFilesIn "${R1}" "${R2}" --outFileNamePrefix "${OUT}/${SAMPLE}" --outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --outSAMattributes Standard --quantMode GeneCounts

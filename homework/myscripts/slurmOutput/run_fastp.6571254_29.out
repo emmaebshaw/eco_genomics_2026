@@ -1,0 +1,44 @@
+Processing sample: F_41_trimmed
+R1: /users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/raw/F_41_trimmed_1.fq.gz
+R2: /users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/raw/F_41_trimmed_2.fq.gz
+Read1 before filtering:
+total reads: 26152084
+total bases: 3907173335
+Q20 bases: 3847663499(98.4769%)
+Q30 bases: 3720233905(95.2155%)
+
+Read2 before filtering:
+total reads: 26152084
+total bases: 3907128287
+Q20 bases: 3821908878(97.8189%)
+Q30 bases: 3645954872(93.3155%)
+
+Read1 after filtering:
+total reads: 26152055
+total bases: 3907166753
+Q20 bases: 3847658411(98.4769%)
+Q30 bases: 3720229533(95.2155%)
+
+Read2 after filtering:
+total reads: 26152055
+total bases: 3907122479
+Q20 bases: 3821905396(97.8189%)
+Q30 bases: 3645952531(93.3155%)
+
+Filtering result:
+reads passed filter: 52304110
+reads failed due to low quality: 6
+reads failed due to too many N: 0
+reads failed due to too short: 52
+reads with adapter trimmed: 0
+bases trimmed due to adapters: 0
+
+Duplication rate: 31.6686%
+
+Insert size peak (evaluated by paired-end reads): 269
+
+JSON report: fastp.json
+HTML report: fastp.html
+
+fastp -w 4 -i /users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/raw/F_41_trimmed_1.fq.gz -I /users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/raw/F_41_trimmed_2.fq.gz -o /users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/fastp/F_41_trimmed_R1_fastp_trimmed.fastq.gz -O /users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/fastp/F_41_trimmed_R2_fastp_trimmed.fastq.gz 
+fastp v0.23.4, time used: 104 seconds

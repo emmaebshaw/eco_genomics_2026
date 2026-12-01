@@ -1,0 +1,2 @@
+[E::hts_open_format] Failed to open file "/F_22dup_trimmed_tmp.0000.bam" : Permission denied
+samtools sort: failed to create "/F_22dup_trimmed_tmp.0000.bam": Permission denied
