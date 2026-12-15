@@ -1,0 +1,298 @@
+setwd("/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/wgna_GO")
+
+library("ggplot2")
+library("dplyr")
+
+
+# for pink
+go <- read.csv(
+  "pink_topGO_BP.csv",
+  stringsAsFactors = FALSE
+)
+
+# Convert p-values to numeric
+go$weight01 <- gsub("^<\\s*", "", go$weight01)
+
+go$weight01 <- as.numeric(go$weight01)
+
+# Convert counts to numeric
+go$Significant <- as.numeric(go$Significant)
+
+# Create -log10(p)
+go$minusLogP <- -log10(go$weight01)
+
+# Keep top 10 GO terms
+go_top10 <- go %>%
+  arrange(weight01) %>%
+  dplyr::slice(1:10)
+
+
+# Order terms for plotting
+go_top10$Term <- factor(
+  go_top10$Term,
+  levels = rev(go_top10$Term)
+)
+
+# Create a Bubble plot to visualize results, adjust 
+ggplot(
+  go_top10,
+  aes(
+    x = minusLogP,
+    y = Term
+  )
+) +
+  geom_point(
+    aes(
+      size = Significant/Annotated,
+      color = minusLogP
+    )
+  ) +
+  scale_color_viridis_c() +
+  theme_bw(base_size = 14) +
+  labs(
+    title = "Top GO Terms: Pink Module",
+    x = expression(-logp),
+    y = "GO Term",
+    color = expression(-logp),
+    size = "Proportion Significant\nGenes"
+  )
+ggsave("pink_bubble.png",
+       width    = 12,
+       height   = 6,
+       units    = "in",
+       dpi      = 300
+)
+
+#tan
+go <- read.csv(
+  "tan_topGO_BP.csv",
+  stringsAsFactors = FALSE
+)
+
+# Convert p-values to numeric
+go$weight01 <- gsub("^<\\s*", "", go$weight01)
+
+go$weight01 <- as.numeric(go$weight01)
+
+# Convert counts to numeric
+go$Significant <- as.numeric(go$Significant)
+
+# Create -log10(p)
+go$minusLogP <- -log10(go$weight01)
+
+# Keep top 10 GO terms
+go_top10 <- go %>%
+  arrange(weight01) %>%
+  dplyr::slice(1:10)
+
+
+# Order terms for plotting
+go_top10$Term <- factor(
+  go_top10$Term,
+  levels = rev(go_top10$Term)
+)
+
+# Create a Bubble plot to visualize results, adjust 
+ggplot(
+  go_top10,
+  aes(
+    x = minusLogP,
+    y = Term
+  )
+) +
+  geom_point(
+    aes(
+      size = Significant/Annotated,
+      color = minusLogP
+    )
+  ) +
+  scale_color_viridis_c() +
+  theme_bw(base_size = 14) +
+  labs(
+    title = "Top GO Terms: Tan Module",
+    x = expression(-logp),
+    y = "GO Term",
+    color = expression(-logp),
+    size = "Proportion Significant\nGenes"
+  )
+ggsave("tan_bubble.png",
+       width    = 12,
+       height   = 6,
+       units    = "in",
+       dpi      = 300
+)
+
+#midnightblue
+go <- read.csv(
+  "midnightblue_topGO_BP.csv",
+  stringsAsFactors = FALSE
+)
+
+# Convert p-values to numeric
+go$weight01 <- gsub("^<\\s*", "", go$weight01)
+
+go$weight01 <- as.numeric(go$weight01)
+
+# Convert counts to numeric
+go$Significant <- as.numeric(go$Significant)
+
+# Create -log10(p)
+go$minusLogP <- -log10(go$weight01)
+
+# Keep top 10 GO terms
+go_top10 <- go %>%
+  arrange(weight01) %>%
+  dplyr::slice(1:10)
+
+
+# Order terms for plotting
+go_top10$Term <- factor(
+  go_top10$Term,
+  levels = rev(go_top10$Term)
+)
+
+# Create a Bubble plot to visualize results, adjust 
+ggplot(
+  go_top10,
+  aes(
+    x = minusLogP,
+    y = Term
+  )
+) +
+  geom_point(
+    aes(
+      size = Significant/Annotated,
+      color = minusLogP
+    )
+  ) +
+  scale_color_viridis_c() +
+  theme_bw(base_size = 14) +
+  labs(
+    title = "Top GO Terms: Midnight Blue Module",
+    x = expression(-logp),
+    y = "GO Term",
+    color = expression(-logp),
+    size = "Proportion Significant\nGenes"
+  )
+ggsave("midnightblue_bubble.png",
+       width    = 12,
+       height   = 6,
+       units    = "in",
+       dpi      = 300
+)
+#lightyellow
+go <- read.csv(
+  "lightyellow_topGO_BP.csv",
+  stringsAsFactors = FALSE
+)
+
+# Convert p-values to numeric
+go$weight01 <- gsub("^<\\s*", "", go$weight01)
+
+go$weight01 <- as.numeric(go$weight01)
+
+# Convert counts to numeric
+go$Significant <- as.numeric(go$Significant)
+
+# Create -log10(p)
+go$minusLogP <- -log10(go$weight01)
+
+# Keep top 10 GO terms
+go_top10 <- go %>%
+  arrange(weight01) %>%
+  dplyr::slice(1:10)
+
+
+# Order terms for plotting
+go_top10$Term <- factor(
+  go_top10$Term,
+  levels = rev(go_top10$Term)
+)
+
+# Create a Bubble plot to visualize results, adjust 
+ggplot(
+  go_top10,
+  aes(
+    x = minusLogP,
+    y = Term
+  )
+) +
+  geom_point(
+    aes(
+      size = Significant/Annotated,
+      color = minusLogP
+    )
+  ) +
+  scale_color_viridis_c() +
+  theme_bw(base_size = 14) +
+  labs(
+    title = "Top GO Terms: Light Yellow Module",
+    x = expression(-logp),
+    y = "GO Term",
+    color = expression(-logp),
+    size = "Proportion Significant\nGenes"
+  )
+ggsave("lightyellow_bubble.png",
+       width    = 12,
+       height   = 6,
+       units    = "in",
+       dpi      = 300
+)
+#lightyellow
+go <- read.csv(
+  "lightgreen_topGO_BP.csv",
+  stringsAsFactors = FALSE
+)
+
+# Convert p-values to numeric
+go$weight01 <- gsub("^<\\s*", "", go$weight01)
+
+go$weight01 <- as.numeric(go$weight01)
+
+# Convert counts to numeric
+go$Significant <- as.numeric(go$Significant)
+
+# Create -log10(p)
+go$minusLogP <- -log10(go$weight01)
+
+# Keep top 10 GO terms
+go_top10 <- go %>%
+  arrange(weight01) %>%
+  dplyr::slice(1:10)
+
+
+# Order terms for plotting
+go_top10$Term <- factor(
+  go_top10$Term,
+  levels = rev(go_top10$Term)
+)
+
+# Create a Bubble plot to visualize results, adjust 
+ggplot(
+  go_top10,
+  aes(
+    x = minusLogP,
+    y = Term
+  )
+) +
+  geom_point(
+    aes(
+      size = Significant/Annotated,
+      color = minusLogP
+    )
+  ) +
+  scale_color_viridis_c() +
+  theme_bw(base_size = 14) +
+  labs(
+    title = "Top GO Terms: Light Green Module",
+    x = expression(-logp),
+    y = "GO Term",
+    color = expression(-logp),
+    size = "Proportion Significant\nGenes"
+  )
+ggsave("lightgreen_bubble.png",
+       width    = 12,
+       height   = 6,
+       units    = "in",
+       dpi      = 300
+)
