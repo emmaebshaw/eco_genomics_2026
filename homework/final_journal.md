@@ -6,13 +6,15 @@
 
 ------------------------------------------------------------------------
 
-### Personal Workflow Overview: 
+### Personal Workflow Overview:
 
 Raw reads files were filtered using fastp v0.23.4. Quality control was conducted using multiqc v1.15. STAR v2.7.11a was then used to create a genome index before being used to align trimmed reads to reference genome. SAMtools v 1.19.2 was used to convert STAR output to BAM files. Then, featureCounts v2.0.8 was used to generate a counts.txt file. The counts.txt file was reformatted to match DESeq required input. A metadata file was created. DESeq2 v1.48.2was used to conduct differential expression analyses with a \~treatment setup. TopGO v2.60.1was used to perform signed GO analyses for all within size treatment and within immune treatment comparisons. TopGO v2.60.1 was then used to perform GO analyses on differential expressed module eigengenes identified in WGCNA. UpSet and Volcano polts were then generated to visualize differential expression results.
 
 ------------------------------------------------------------------------
 
 ### Fastp:
+
+Trim adapter sequences from raw reads files, generate trimmed fastq.gz files for each forward and backward read.
 
 ``` bash
 #!/bin/bash
@@ -34,31 +36,41 @@ module load fastp
 ##change path to where raw reads live
 RAW_READS=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/raw
 
-##comment out once done 
+# make directory for raw reads if it doesn't already exist
 mkdir -p $RAW_READS
-##change path to trimmed
+
+##set out directory to deisred location for trimmed read & make directory if needed
 OUTDIR=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/fastp
 mkdir -p $OUTDIR
 
-# Get list of R1 files
+# Get list of R1 files (forward reads)
 R1_LIST=($(ls $RAW_READS/*_1.fq.gz | sort))
 R1=${R1_LIST[$SLURM_ARRAY_TASK_ID-1]}
 
-# Derive R2
+# Match R2 files to R1 files 
 R2=${R1/_1.fq.gz/_2.fq.gz}
 
-# Extract sample name
+# Extract base sample name from file names
 SAMPLE=$(basename $R1 _1.fq.gz)
 
+# Tell the computer how to communicate what it's working on
 echo "Processing sample: $SAMPLE"
 echo "R1: $R1"
 echo "R2: $R2"
 
+###run fastp
+# -w = sets number of worker threads
+# -i= sets forward read input
+# -I= sets backward read input
+# -o = creates output trimmed forward read fastq.gz file
+# -O = creates output trimmed backward read fastq.gz file
+# --html = creates html reports for eah sample
+# --json = creates individual json files for each sample
 fastp \
     -w 4 \
     -i $R1 \
     -I $R2 \
-    -o $OUTDIR/${SAMPLE}_R1_fastp_trimmed.fastq.gz \
+    -o $OUTDIR/${SAMPLE}_R1_fastp_trimmed.fastq.gz \ 
     -O $OUTDIR/${SAMPLE}_R2_fastp_trimmed.fastq.gz \
     --html /users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/fastp/${SAMPLE}.html \
     --json $OUTDIR/${SAMPLE}fastp.json
@@ -77,11 +89,11 @@ cd /users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults
 module load gcc
 module load py-multiqc
 
+# set data dir to where trimmed reads live
 DATA_DIR=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/fastp/json
 
-# make folder for multiqc report
+# make folder for multiqc report and set it to out dir
 mkdir -p multiqc
-
 OUT_DIR=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/multiqc
 
 # run multiqc on fastqc_raw files
@@ -95,7 +107,130 @@ ls multiqc
 
 ------------------------------------------------------------------------
 
-### FeatureCounts & SAMtools:
+### STar Index:
+
+create genome index for mapping using STAR
+
+``` bash
+#!/bin/bash
+#SBATCH --job-name=STAR_index
+#SBATCH --partition=general
+#SBATCH --nodes=1
+#SBATCH --output=./slurmOutput/%x.%j.out
+#SBATCH --time=24:00:00
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=80G
+#SBATCH --mail-type=all
+#SBATCH --mail-user=Emma.Shaw@uvm.edu
+
+
+## change to directory
+cd /users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/genome
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export TMPDIR="$LOCAL_SCRATCH"
+
+mkdir -p genomeIndex
+
+## load software
+module load gcc
+module load star
+
+## run STAR
+# --runMode genomeGenerate = tells star to build an index
+#--genomeDir genomeIndex = defines output directory for index files
+#--genomeFastaFiles GCF_052040795.2_GRCz13ab_genomic.fna = provide ref genome
+#--runThreadN 8 = set threads to 8
+#--sjdbGTFfile genomic.gff = provide annotation file
+#--sjdbGTFtagExonParentTranscript Parent = tell star how to read GFF file
+
+
+STAR \
+--runMode genomeGenerate \
+--genomeDir genomeIndex \
+--genomeFastaFiles GCF_052040795.2_GRCz13ab_genomic.fna \
+--runThreadN 8 \
+--sjdbGTFfile genomic.gff \
+--sjdbGTFtagExonParentTranscript Parent
+
+```
+
+------------------------------------------------------------------------
+
+### STAR map & SAMTools:
+
+Create mapped BAM files using STAR
+
+``` bash
+#!/bin/bash
+#SBATCH --job-name=STAR_map
+#SBATCH --partition=general
+#SBATCH --nodes=1
+#SBATCH --output=./slurmOutput/%x.%A_%a.out
+#SBATCH --time=24:00:00
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=80G
+#SBATCH --array=1-43
+#SBATCH --mail-type=all
+#SBATCH --mail-user=Emma.Shaw@uvm.edu
+
+## change to directory
+cd /users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/genome/genomeIndex
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export TMPDIR=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/star/tmp
+mkdir -p "$TMPDIR"
+
+
+## load software
+module load gcc
+module load star
+module load samtools
+
+READS=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/fastp
+OUT=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/star
+mkdir -p $OUT
+
+# Get list of R1 files
+R1_LIST=($(ls $READS/*R1_fastp_trimmed.fastq.gz | sort))
+R1=${R1_LIST[$SLURM_ARRAY_TASK_ID-1]}
+
+# Derive R2
+R2=${R1/R1_fastp_trimmed.fastq.gz/R2_fastp_trimmed.fastq.gz}
+
+# Extract sample name
+SAMPLE=$(basename $R1 R1_fastp_trimmed.fastq.gz)
+
+###Run STAR
+# --genomeDir . = sets genome directory to current working directory
+# --runThreadN $SLURM_CPUS_PER_TASK = sets threads to number requested in slurm job
+# --readFilesCommand gunzip -c = unzips input files
+# --readFilesIn "${R1}" "${R2}" = points to input fastq files
+# --outFileNamePrefix "${OUT}/${SAMPLE}" = creates output files
+# --outSAMtype SAM = sets output file type to SAM
+# --quantMode GeneCounts = tell star to count reads per gene while aligning
+# | samtools sort -@ $SLURM_CPUS_PER_TASK \ = pipe to samtools to convert sam files to bam files
+#-o "${OUT}/${SAMPLE}.bam" \
+#-T "${TMPDIR}/${SAMPLE}tmp" -
+
+STAR --genomeDir . \
+--runThreadN $SLURM_CPUS_PER_TASK \
+--readFilesCommand gunzip -c \
+--readFilesIn "${R1}" "${R2}" \
+--outFileNamePrefix "${OUT}/${SAMPLE}" \
+--outSAMtype SAM \
+--outStd SAM \
+--outSAMunmapped Within \
+--outSAMattributes Standard \
+--quantMode GeneCounts \
+| samtools sort -@ $SLURM_CPUS_PER_TASK \
+-o "${OUT}/${SAMPLE}.bam" \
+-T "${TMPDIR}/${SAMPLE}tmp" -
+```
+
+------------------------------------------------------------------------
+
+### FeatureCounts :
+
+create counts.txt file -\> \# of transcripts for every gene in every sample
 
 ``` bash
 #!/bin/bash
@@ -120,6 +255,13 @@ GTF=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/mydata/genome/genomic
 OUT_DIR=/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/counts
 mkdir -p $OUT_DIR
 
+###Run featurecounts
+# -T = sets threads to 4
+# -p = tells featurecounts that ther are paired end reads
+# -s = denotes library is unstarnded
+# -a = points to GTF annotation file
+# -o = creates output files
+
 featureCounts \
     -T 4 \
     -p --countReadPairs \
@@ -133,7 +275,9 @@ featureCounts \
 
 ### DESeq2:
 
-``` R
+Conduct differential expression analyses, save deseq output as .rds file.
+
+``` r
 library(DESeq2)
 
 # Load the featureCounts text file
@@ -194,7 +338,9 @@ saveRDS(dds, file = "dds.rds")
 
 ### Signed TopGO:
 
-``` R
+Perform gene ontology anlyses on upregulated and downregulated genes for each comaprison
+
+``` r
 # Install TopGO package 
 if (!require("BiocManager", quietly = TRUE))
   install.packages("BiocManager")
@@ -414,12 +560,13 @@ GO_SS_LPSvsC_down <- run_topGO_contrast(
   outfile = paste0(OUT_DIR, "/SS_LPSvsC_GO_down.csv"),
   direction = "down"
 )
-
 ```
 
 ### Visualization:
 
-``` R
+Create bubble plots for each topGO output
+
+``` r
 library(dplyr)
 library(ggplot2)
 setwd("/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/signed_topGO")
@@ -464,29 +611,35 @@ for (comp in comparisons) {
 
 ### WGCNA topGO:
 
-``` R
+perform gene ontology analyses on modules
+
+``` r
 # Load libraries
 library(tidyverse)
 library(topGO)
 library(org.Dr.eg.db)
 
-
+# load each differentially expressed module
 pink <- read.csv("/users/s/r/srhousto/SydHoustonEcoGenomics/Homework/myresults/wgcna/pink_module_genes.csv")
 tan <- read.csv("/users/s/r/srhousto/SydHoustonEcoGenomics/Homework/myresults/wgcna/tan_module_genes.csv")
 midnightblue<- read.csv("/users/s/r/srhousto/SydHoustonEcoGenomics/Homework/myresults/wgcna/midnightblue_module_genes.csv")
 lightyellow <- read.csv("/users/s/r/srhousto/SydHoustonEcoGenomics/Homework/myresults/wgcna/lightyellow_module_genes.csv")
 lightgreen <- read.csv("/users/s/r/srhousto/SydHoustonEcoGenomics/Homework/myresults/wgcna/lightgreen_module_genes.csv")
 
+#load entire WGCNA output
 bwnet <- readRDS("/users/s/r/srhousto/SydHoustonEcoGenomics/Homework/myresults/rds/bwnet.rds")
 
+#set universe to all genes in WGCNA
 universe   <- unique(as.character(names(bwnet$colors)))
 
+# pull gene names out of each module
 pink_genes <- unique(as.character(pink$shortID))   
 tan_genes <- unique(as.character(tan$shortID))
 midnightblue_genes <- unique(as.character(midnightblue$shortID))
 lightyellow_genes <-unique(as.character(lightyellow$shortID))
 lightgreen_genes <-unique(as.character(lightgreen$shortID))
 
+### Run TopGO for each module
 #pink
 geneList <- factor(as.integer(universe %in% pink_genes), levels = c(0, 1))
 names(geneList) <- universe
@@ -616,7 +769,9 @@ write.csv(res_lightgreen,
 
 ### Visualization:
 
-``` R
+create bubble plots for each GO result
+
+``` r
 setwd("/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/wgna_GO")
 
 library("ggplot2")
@@ -921,7 +1076,9 @@ ggsave("lightgreen_bubble.png",
 
 ### UpSet plots:
 
-``` R
+create upset plots for genomic and immune treatment comparison
+
+``` r
 library(DESeq2)
 library(pheatmap)
 # Load DESeq object
@@ -982,19 +1139,8 @@ all_genes <- unique(c(
   degs_RS_LPSvsC
 ))
 
-upset_df <- data.frame(
-  gene = all_genes,
-  LSvsRS_Saline  = as.integer(all_genes %in% degs_LSvsRS_C),
-  SSvsRS_Saline  = as.integer(all_genes %in% degs_SSvsRS_C),
-  LSvsRS_LPS     = as.integer(all_genes %in% degs_LSvsRS_LPS),
-  SSvsRS_LPS     = as.integer(all_genes %in% degs_SSvsRS_LPS),
-  LS_LPSvsSaline = as.integer(all_genes %in% degs_LS_LPSvsC),
-  RS_LPSvsSaline = as.integer(all_genes %in% degs_RS_LPSvsC),
-  SS_LPSvsSaline = as.integer(all_genes %in% degs_SS_LPSvsC)
-)
 
-head(upset_df)
-
+# for genotype comparisons
 deg.list_genotype <- list(
   LSvsRS_Saline = degs_LSvsRS_C,
   SSvsRS_Saline = degs_SSvsRS_C,
@@ -1010,6 +1156,8 @@ print(upset(
   sets.x.label = "Total DEGs"
 ))
 dev.off()
+
+# for immune treatment comaprison
 
 deg.list_treatment <- list(
   LS_LPSvsSaline = degs_LS_LPSvsC,
@@ -1046,7 +1194,9 @@ upset(
 
 ### Volcano Plots:
 
-``` R
+Make volcano plots for each comparison of interest
+
+``` r
 #Visualize data
 library(EnhancedVolcano)
 library(DESeq2)
@@ -1086,5 +1236,4 @@ ggsave("/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/volcano
 
 p7 <- EnhancedVolcano((res_SS_LPSvsC), lab=rownames(res_SS_LPSvsC), x='log2FoldChange', y = 'padj', pCutoff = 0.05, FCcutoff = 1)
 ggsave("/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/volcano/volcano_SS_LPSvsC.png", plot = p7, width = 8, height = 6, dpi = 300)
-
 ```
