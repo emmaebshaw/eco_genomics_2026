@@ -151,7 +151,6 @@ STAR \
 --runThreadN 8 \
 --sjdbGTFfile genomic.gff \
 --sjdbGTFtagExonParentTranscript Parent
-
 ```
 
 ------------------------------------------------------------------------
@@ -571,10 +570,11 @@ library(dplyr)
 library(ggplot2)
 setwd("/users/e/s/eshaw7/projects/eco_genomics__2026/homework/myresults/signed_topGO")
 
+# make list of comaprisons
 comparisons <- c("LSvsRS_C", "SSvsRS_C", "LSvsRS_LPS", "SSvsRS_LPS",
                  "LS_LPSvsC", "RS_LPSvsC", "SS_LPSvsC")
 
-# Edit these to match your design (one per comparison)
+#  Make label for each comaparison of interest 
 labels <- c(LSvsRS_C = "LS vs RS Saline", SSvsRS_C = "SS vs RS Saline",
             LSvsRS_LPS = "LS vs RS LPS", SSvsRS_LPS = "SS vs RS LPS",
             LS_LPSvsC = "LS LPS vs C", RS_LPSvsC = "RS LPS vs C",
