@@ -563,7 +563,7 @@ GO_SS_LPSvsC_down <- run_topGO_contrast(
 
 ### Visualization:
 
-Create bubble plots for each topGO output
+Create bubble plots for each topGO outputs.
 
 ``` r
 library(dplyr)

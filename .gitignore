@@ -9,3 +9,6 @@ transcriptomics/mydata
 population_genomics/mydata
 homework/mydata
 population_genomics/homework/mydata
+population_genomics/homework/
+homework/myresults
+homework/myscripts/slurmOutput
